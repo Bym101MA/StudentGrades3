@@ -1,0 +1,65 @@
+﻿@page "/journal"
+@using StudentGrades.Data
+@using StudentGrades.Models
+@inject AppDbContext Db
+
+<h3>Журнал по предмету</h3>
+
+<select @bind="selectedSubjectId" class="form-control my-1">
+    <option value="0">Выберите предмет</option>
+    @foreach (var s in subjects)
+    {
+        <option value="@s.Id">@s.Name</option>
+    }
+</select>
+
+<input type="text" @bind="studentFilter" placeholder="Фильтр по студенту" class="form-control my-2" />
+<input type="text" @bind="courseFilter" placeholder="Фильтр по курсу" class="form-control my-2" />
+<input type="text" @bind="groupFilter" placeholder="Фильтр по группе" class="form-control my-2" />
+
+@if (selectedSubjectId > 0)
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Студент</th>
+                <th>Курс</th>
+                <th>Группа</th>
+                <th>Оценки</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var st in students
+                    .Where(s => (string.IsNullOrEmpty(studentFilter) || s.FullName.Contains(studentFilter, StringComparison.OrdinalIgnoreCase)) &&
+                    (string.IsNullOrEmpty(courseFilter) || s.Course.Contains(courseFilter, StringComparison.OrdinalIgnoreCase)) &&
+                    (string.IsNullOrEmpty(groupFilter) || s.Group.Contains(groupFilter, StringComparison.OrdinalIgnoreCase))))
+            {
+                var grades = Db.Grades
+                .Where(g => g.SubjectId == selectedSubjectId && g.StudentId == st.Id)
+                .ToList();
+
+                <tr>
+                    <td>@st.FullName</td>
+                    <td>@st.Course</td>
+                    <td>@st.Group</td>
+                    <td>@string.Join(", ", grades.Select(g => g.Score))</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<Subject> subjects = new();
+    private List<Student> students = new();
+    private int selectedSubjectId;
+    private string studentFilter = "";
+    private string courseFilter = "";
+    private string groupFilter = "";
+
+    protected override void OnInitialized()
+    {
+        subjects = Db.Subjects.ToList();
+        students = Db.Students.ToList();
+    }
+}
